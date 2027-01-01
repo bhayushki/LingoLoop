@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" width="280" height="64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d01a30"/>
+      <stop offset="1" stop-color="#8c0a1b"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="8" width="48" height="48" rx="13" fill="url(#bg)"/>
+  <path d="M17 42V28a7 7 0 0 1 7-7h5a10 10 0 0 1 0 20h-5" fill="none" stroke="#fff8f4" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="40" cy="42" r="2.7" fill="#fff8f4"/>
+  <text x="66" y="43" font-family="Space Grotesk, Plus Jakarta Sans, Arial, sans-serif" font-size="32" font-weight="700" letter-spacing="-1" fill="#f6f1f2">Lingo<tspan fill="#c8102e">Loop</tspan></text>
+</svg>
