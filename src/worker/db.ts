@@ -90,6 +90,21 @@ const SCHEMA = [
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   )`,
+  // One active language per learner. Decks in other languages stay in the
+  // account, but the API hides them while another language is active.
+  `CREATE TABLE IF NOT EXISTS user_settings (
+    owner_sub TEXT PRIMARY KEY,
+    active_language TEXT,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Languages that already got their starter deck, so a deleted starter deck
+  // is not given again on the next switch.
+  `CREATE TABLE IF NOT EXISTS starter_decks (
+    owner_sub TEXT NOT NULL,
+    language TEXT NOT NULL,
+    seeded_at INTEGER NOT NULL,
+    PRIMARY KEY (owner_sub, language)
+  )`,
 ]
 
 // One-time data change: the course now has 200 words and two checkpoints per

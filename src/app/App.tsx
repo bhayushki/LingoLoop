@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
 import { ApiError, useMe } from './lib/api'
+import { ChooseLanguage } from './pages/ChooseLanguage'
 import { Course } from './pages/Course'
 import { Deck } from './pages/Deck'
 import { Flashcards } from './pages/Flashcards'
@@ -27,6 +28,7 @@ function Gate() {
   }
   if (me.error instanceof ApiError && me.error.status === 401) return <SignIn />
   if (me.error) return <SetupNeeded message={me.error.message} />
+  if (me.data && me.data.activeLanguage === null) return <ChooseLanguage />
   return (
     <Routes>
       <Route element={<Shell />}>

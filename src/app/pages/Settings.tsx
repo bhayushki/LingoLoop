@@ -1,17 +1,20 @@
 import { useState } from 'react'
 
-import { Avatar, Badge, Button, ConfirmDialog, useToast } from '../components/ui'
+import { Avatar, Badge, Button, ConfirmDialog, Dialog, Select, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
+import { LANGUAGES, languageLabel } from '../../shared/types'
 
 export function Settings() {
   const { data: me } = useMe()
   const toast = useToast()
   const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null)
+  const [changing, setChanging] = useState(false)
+  const [next, setNext] = useState('')
   const keys = ['me', 'decks', 'deck', 'stats']
   const reset = useApiMutation(() => api('/account/reset', { method: 'POST' }), keys, {
     onSuccess: () => {
       setConfirm(null)
-      toast('Sample decks restored')
+      toast('Starter deck restored')
     },
   })
   const clear = useApiMutation(() => api('/account/data', { method: 'DELETE' }), keys, {
@@ -20,7 +23,14 @@ export function Settings() {
       toast('Library cleared')
     },
   })
+  const switchLanguage = useApiMutation((language: string) => api('/account/language', { method: 'POST', json: { language } }), keys, {
+    onSuccess: (_result, language) => {
+      setChanging(false)
+      toast(`Now learning ${languageLabel(language)}`)
+    },
+  })
   if (!me) return null
+  const active = me.activeLanguage ?? ''
 
   return (
     <div className="mx-auto max-w-[640px]">
@@ -44,6 +54,24 @@ export function Settings() {
           )}
         </div>
         {me.capabilities.auth === 'development' && <p className="mt-2 text-[12.5px] text-faint">Sign in with Freebuff is not configured yet. Run the app with FREEBUFF_CLIENT_ID set to use real accounts.</p>}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-[14px] font-semibold">Learning language</h2>
+        <div className="mt-3 flex items-center gap-3 rounded-card bg-surface p-4 shadow-card">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13.5px] font-medium">{languageLabel(active)}</span>
+            <span className="block text-[12.5px] text-muted">You learn one language at a time. Decks in other languages stay in your account, but are hidden until you switch back.</span>
+          </span>
+          <Button
+            onClick={() => {
+              setNext(active)
+              setChanging(true)
+            }}
+          >
+            Change
+          </Button>
+        </div>
       </section>
 
       <section className="mt-8">
@@ -72,8 +100,8 @@ export function Settings() {
         <div className="mt-3 divide-y divide-line rounded-card bg-surface shadow-card">
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium">Restore sample decks</span>
-              <span className="block text-[12.5px] text-muted">Replaces your decks with the three starter language decks.</span>
+              <span className="block text-[13.5px] font-medium">Restore starter deck</span>
+              <span className="block text-[12.5px] text-muted">Replaces your decks with the starter deck for your current language.</span>
             </span>
             <Button onClick={() => setConfirm('reset')}>Restore</Button>
           </div>
@@ -89,7 +117,36 @@ export function Settings() {
         </div>
       </section>
 
-      <ConfirmDialog open={confirm === 'reset'} onClose={() => setConfirm(null)} onConfirm={() => reset.mutate(undefined)} loading={reset.isPending} title="Restore sample decks?" description="Your current decks and progress are replaced." confirmLabel="Restore" />
+      <Dialog
+        open={changing}
+        onClose={() => setChanging(false)}
+        title="Change language"
+        width={460}
+        footer={
+          <>
+            <Button onClick={() => setChanging(false)}>Cancel</Button>
+            <Button variant="primary" loading={switchLanguage.isPending} disabled={!next || next === active} onClick={() => switchLanguage.mutate(next)}>
+              Switch
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[13.5px] leading-relaxed text-muted">
+          You learn one language at a time. Decks in your old language stay in your account, but are hidden while another language is active. Switch back to see them again.
+        </p>
+        <div className="mt-4">
+          <Select aria-label="Language" value={next} onChange={(e) => setNext(e.target.value)}>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label} — {l.native}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {switchLanguage.error && <p className="mt-3 text-[13px] text-danger">{switchLanguage.error.message}</p>}
+      </Dialog>
+
+      <ConfirmDialog open={confirm === 'reset'} onClose={() => setConfirm(null)} onConfirm={() => reset.mutate(undefined)} loading={reset.isPending} title="Restore starter deck?" description="Your current decks and progress are replaced." confirmLabel="Restore" />
       <ConfirmDialog open={confirm === 'clear'} onClose={() => setConfirm(null)} onConfirm={() => clear.mutate(undefined)} loading={clear.isPending} title="Clear your library?" description="Every deck, card, image and session is deleted." confirmLabel="Clear everything" />
     </div>
   )

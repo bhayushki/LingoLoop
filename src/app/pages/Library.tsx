@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import { DeckCard } from '../components/DeckCard'
 import { Button, Dialog, EmptyState, Field, Input, Select, Skeleton, Textarea, useFieldId, useToast } from '../components/ui'
 import { api, useApiMutation, useDecks, useMe } from '../lib/api'
-import { DEFAULT_LANGUAGE, LANGUAGES, languageLabel } from '../../shared/types'
+import { DEFAULT_LANGUAGE, languageLabel } from '../../shared/types'
 import type { Deck } from '../../shared/types'
 
 export function Library() {
@@ -107,10 +107,12 @@ export function parseCards(text: string) {
 export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate()
   const toast = useToast()
+  const { data: me } = useMe()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [language, setLanguage] = useState<string>(DEFAULT_LANGUAGE)
   const [cardsText, setCardsText] = useState('')
+  // New decks always use the one active language.
+  const language = me?.activeLanguage ?? DEFAULT_LANGUAGE
   const create = useApiMutation(
     () => api<{ deck: Deck }>('/decks', { method: 'POST', json: { title, description, language, cards: parseCards(cardsText) } }),
     ['decks', 'me'],
@@ -120,7 +122,6 @@ export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () =>
         onClose()
         setTitle('')
         setDescription('')
-        setLanguage(DEFAULT_LANGUAGE)
         setCardsText('')
         navigate(`/decks/${result.deck.id}`)
       },
@@ -153,13 +154,9 @@ export function NewDeckDialog({ open, onClose }: { open: boolean; onClose: () =>
           <Field label="Title">
             <FieldInput required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spanish essentials" />
           </Field>
-          <Field label="Language" hint="Used for pronunciation.">
-            <FieldSelect value={language} onChange={(e) => setLanguage(e.target.value)}>
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
+          <Field label="Language" hint="Change it in Settings.">
+            <FieldSelect value={language} disabled onChange={() => undefined}>
+              <option value={language}>{languageLabel(language)}</option>
             </FieldSelect>
           </Field>
         </div>

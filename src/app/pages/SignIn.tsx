@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import { ArrowRight, Database, Flame, Sparkles } from 'lucide-react'
 
-import { BRAND } from '../../shared/types'
+import { BRAND, LANGUAGES } from '../../shared/types'
 import { Logo } from '../components/Logo'
 import { ThemeToggle } from '../components/ThemeToggle'
 
@@ -26,7 +26,7 @@ export function SignIn() {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="max-w-xl">
           <span className="inline-flex items-center gap-2 rounded-[10px] bg-accent-soft px-3 py-1.5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-accent ring-1 ring-accent/25">
             <Sparkles className="size-3.5" />
-            Six-phase course · 10 languages
+            Six-phase course · {LANGUAGES.length} languages
           </span>
           <h1 className="mt-5 text-balance font-display text-[44px] font-bold leading-[0.98] tracking-[-0.04em] sm:text-[62px]">
             Learn a language <span className="text-accent">the way you learn to talk.</span>

@@ -37,7 +37,7 @@ six phases open one at a time and all progress is saved in D1:
 
 The rules live in `src/worker/routes/course.ts`; the constants, types and
 course content live in `src/shared/course.ts` and `src/shared/courses/*.ts`
-(10 languages, 200 words, 30 phrases and 5 cartoons each). The Phase 1 handout
+(15 languages, 200 words, 30 phrases and 5 cartoons each). The Phase 1 handout
 is drawn in the browser on canvases and packed into a real PDF by
 `src/app/lib/handout.ts`, so non-Latin scripts use the device fonts.
 
@@ -51,8 +51,10 @@ bun run build      # dist/client (assets) + dist/study/index.js (Worker)
 
 On localhost without a `FREEBUFF_CLIENT_ID`, the app signs you in as a local
 development user so everything works before auth is provisioned. A new
-account is seeded with three sample language decks (Spanish, French and
-Japanese) and some history; Settings can restore or clear them.
+account picks one language at first sign in. It gets a starter deck for that
+language and some sample history. Each learner studies one language at a time;
+decks in other languages stay in the account but are hidden. Settings can
+switch language, restore the starter deck or clear them.
 
 ## Connect it to Freebuff
 

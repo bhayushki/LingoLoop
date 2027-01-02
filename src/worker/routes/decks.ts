@@ -1,32 +1,42 @@
 import { Hono } from 'hono'
-import type { Context } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 
 import { privateJson } from '../auth'
 import { CARD_SELECT, DECK_SELECT, hueFor, id, mapCard, mapDeck, mapSession, now } from '../db'
 import { deleteImage, getImage, GitHubError, githubConfigured, imageKey, putImage } from '../github'
 import type { AppContext } from '../env'
-import { DEFAULT_LANGUAGE, LANGUAGES } from '../../shared/types'
+import { getActiveLanguage } from '../language'
 import type { SessionResult, StudyMode } from '../../shared/types'
 
 export const decks = new Hono<AppContext>()
 
 const MODES = new Set<StudyMode>(['flashcards', 'learn', 'match'])
-const LANGUAGE_CODES = new Set<string>(LANGUAGES.map((l) => l.code))
-const cleanLanguage = (value: unknown, fallback: string) => (typeof value === 'string' && LANGUAGE_CODES.has(value) ? value : fallback)
 const DAY = 86_400_000
 
+// The library shows only the active language. Decks in other languages stay
+// in the account, but are hidden until the learner switches back.
 decks.get('/', async (c) => {
-  const rows = await c.get('db').prepare(`${DECK_SELECT} WHERE d.owner_sub = ? ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC`).bind(now(), c.get('user').sub).all()
+  const db = c.get('db')
+  const owner = c.get('user').sub
+  const active = await getActiveLanguage(db, owner)
+  if (!active) return privateJson(c, { items: [] })
+  const rows = await db
+    .prepare(`${DECK_SELECT} WHERE d.owner_sub = ? AND d.language = ? ORDER BY COALESCE(d.last_studied_at, d.updated_at) DESC`)
+    .bind(now(), owner, active)
+    .all()
   return privateJson(c, { items: (rows.results as Record<string, unknown>[]).map(mapDeck) })
 })
 
 decks.post('/', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  const input = await c.req.json<{ title?: string; description?: string; language?: string; cards?: { term: string; definition: string }[] }>()
+  const active = await getActiveLanguage(db, owner)
+  if (!active) return c.json({ error: 'Pick your language first.' }, 409)
+  const input = await c.req.json<{ title?: string; description?: string; cards?: { term: string; definition: string }[] }>()
   const title = input.title?.trim().slice(0, 80)
   if (!title) return c.json({ error: 'Give the deck a title.' }, 400)
-  const language = cleanLanguage(input.language, DEFAULT_LANGUAGE)
+  // New decks always use the active language.
+  const language = active
   const deckId = id()
   const t = now()
   const statements = [
@@ -43,6 +53,20 @@ decks.post('/', async (c) => {
   const row = await db.prepare(`${DECK_SELECT} WHERE d.owner_sub = ? AND d.id = ?`).bind(t, owner, deckId).first()
   return privateJson(c, { deck: mapDeck(row as Record<string, unknown>) }, 201)
 })
+
+// Decks in a hidden language are not reachable by link either.
+const activeDeckGuard: MiddlewareHandler<AppContext> = async (c, next) => {
+  const deck = await c
+    .get('db')
+    .prepare(`SELECT d.id FROM decks d JOIN user_settings s ON s.owner_sub = d.owner_sub WHERE d.owner_sub = ? AND d.id = ? AND d.language = s.active_language`)
+    .bind(c.get('user').sub, c.req.param('id'))
+    .first()
+  if (!deck) return c.json({ error: 'Not found.' }, 404)
+  await next()
+}
+
+decks.use('/:id', activeDeckGuard)
+decks.use('/:id/*', activeDeckGuard)
 
 decks.get('/:id', async (c) => {
   const db = c.get('db')
@@ -65,14 +89,13 @@ decks.patch('/:id', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
   const deckId = c.req.param('id')
-  const input = await c.req.json<{ title?: string; description?: string | null; language?: string }>()
+  const input = await c.req.json<{ title?: string; description?: string | null }>()
   const existing = await db.prepare(`SELECT * FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first<Record<string, unknown>>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
   const title = (input.title ?? (existing.title as string)).trim().slice(0, 80)
   if (!title) return c.json({ error: 'Give the deck a title.' }, 400)
   const description = input.description === undefined ? (existing.description as string | null) : input.description?.trim().slice(0, 300) || null
-  const language = cleanLanguage(input.language, (existing.language as string | undefined) ?? DEFAULT_LANGUAGE)
-  await db.prepare(`UPDATE decks SET title = ?, description = ?, language = ?, updated_at = ? WHERE owner_sub = ? AND id = ?`).bind(title, description, language, now(), owner, deckId).run()
+  await db.prepare(`UPDATE decks SET title = ?, description = ?, updated_at = ? WHERE owner_sub = ? AND id = ?`).bind(title, description, now(), owner, deckId).run()
   return privateJson(c, { ok: true })
 })
 

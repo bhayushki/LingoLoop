@@ -6,10 +6,15 @@ import { de } from './courses/de'
 import { en } from './courses/en'
 import { es } from './courses/es'
 import { fr } from './courses/fr'
+import { hi } from './courses/hi'
 import { it } from './courses/it'
 import { ja } from './courses/ja'
 import { ko } from './courses/ko'
+import { nl } from './courses/nl'
+import { pl } from './courses/pl'
 import { pt } from './courses/pt'
+import { ru } from './courses/ru'
+import { tr } from './courses/tr'
 import { zh } from './courses/zh'
 
 export interface CourseWord {
@@ -45,7 +50,7 @@ export interface LanguageCourse {
 }
 
 const COURSES: Record<string, LanguageCourse> = Object.fromEntries(
-  [ar, de, en, es, fr, it, ja, ko, pt, zh].map((course) => [course.code, course]),
+  [ar, de, en, es, fr, hi, it, ja, ko, nl, pl, pt, ru, tr, zh].map((course) => [course.code, course]),
 )
 
 export const getCourse = (language: string): LanguageCourse => COURSES[language] ?? es

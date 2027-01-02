@@ -44,7 +44,13 @@ interface ProgressRow {
 type Row = Record<string, unknown>
 
 function ownedDeck(db: D1Database, owner: string, deckId: string) {
-  return db.prepare(`SELECT id, title, language FROM decks WHERE owner_sub = ? AND id = ?`).bind(owner, deckId).first<DeckRow>()
+  // Courses in a hidden language are closed while another language is active.
+  return db
+    .prepare(
+      `SELECT d.id, d.title, d.language FROM decks d JOIN user_settings s ON s.owner_sub = d.owner_sub WHERE d.owner_sub = ? AND d.id = ? AND d.language = s.active_language`,
+    )
+    .bind(owner, deckId)
+    .first<DeckRow>()
 }
 
 async function ensureProgress(db: D1Database, owner: string, deckId: string, t: number): Promise<ProgressRow> {

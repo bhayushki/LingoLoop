@@ -3,16 +3,21 @@
 export const BRAND = 'LingoLoop'
 
 export const LANGUAGES = [
-  { code: 'es-ES', label: 'Spanish' },
-  { code: 'fr-FR', label: 'French' },
-  { code: 'de-DE', label: 'German' },
-  { code: 'it-IT', label: 'Italian' },
-  { code: 'pt-BR', label: 'Portuguese (Brazil)' },
-  { code: 'ja-JP', label: 'Japanese' },
-  { code: 'ko-KR', label: 'Korean' },
-  { code: 'zh-CN', label: 'Chinese (Mandarin)' },
-  { code: 'ar-SA', label: 'Arabic' },
-  { code: 'en-US', label: 'English' },
+  { code: 'es-ES', label: 'Spanish', native: 'Español' },
+  { code: 'fr-FR', label: 'French', native: 'Français' },
+  { code: 'de-DE', label: 'German', native: 'Deutsch' },
+  { code: 'it-IT', label: 'Italian', native: 'Italiano' },
+  { code: 'pt-BR', label: 'Portuguese (Brazil)', native: 'Português' },
+  { code: 'ja-JP', label: 'Japanese', native: '日本語' },
+  { code: 'ko-KR', label: 'Korean', native: '한국어' },
+  { code: 'zh-CN', label: 'Chinese (Mandarin)', native: '中文' },
+  { code: 'ar-SA', label: 'Arabic', native: 'العربية' },
+  { code: 'en-US', label: 'English', native: 'English' },
+  { code: 'ru-RU', label: 'Russian', native: 'Русский' },
+  { code: 'hi-IN', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'tr-TR', label: 'Turkish', native: 'Türkçe' },
+  { code: 'nl-NL', label: 'Dutch', native: 'Nederlands' },
+  { code: 'pl-PL', label: 'Polish', native: 'Polski' },
 ] as const
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code']
@@ -64,6 +69,8 @@ export interface Me {
   user: { sub: string; name?: string; email?: string; picture?: string }
   streak: number
   seeded: boolean
+  /** The one language the learner studies now. null until they pick one. */
+  activeLanguage: string | null
   capabilities: { database: boolean; files: boolean; auth: 'freebuff' | 'development' }
 }
 

@@ -10,7 +10,7 @@ import { cx } from '../lib/cx'
 import { relativeTime } from '../lib/format'
 import { parseCards } from './Library'
 import { COURSE_DONE, phaseTitle } from '../../shared/course'
-import { LANGUAGES, languageLabel } from '../../shared/types'
+import { languageLabel } from '../../shared/types'
 import type { Card } from '../../shared/types'
 
 const modes = [
@@ -336,13 +336,9 @@ function EditDeckDialog({ open, onClose, deckId, title, description, language }:
         <Field label="Title">
           <FieldInput value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         </Field>
-        <Field label="Language" hint="Used for pronunciation.">
-          <FieldSelect value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.label}
-              </option>
-            ))}
+        <Field label="Language" hint="You learn one language at a time. Change it in Settings.">
+          <FieldSelect value={form.language} disabled onChange={() => undefined}>
+            <option value={form.language}>{languageLabel(form.language)}</option>
           </FieldSelect>
         </Field>
         <Field label="Description">
